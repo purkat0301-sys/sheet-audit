@@ -1,0 +1,7 @@
+{
+  "shots": [
+    {"output": "docs/audit.svg", "command": ["sheet-audit", "examples/budget.xlsx"], "expect_exit": 1, "cols": 130},
+    {"output": "docs/oracle.svg", "command": ["sh", "-c", "sed -n '2,27p' docs/eval-output.txt"], "show": "python eval/lo_oracle.py 300 --graphs 600", "expect_exit": 0, "cols": 120},
+    {"output": "docs/rules.svg", "command": ["sheet-audit", "--list-rules"], "expect_exit": 0, "cols": 150}
+  ]
+}

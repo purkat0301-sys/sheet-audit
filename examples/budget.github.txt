@@ -1,0 +1,18 @@
+::error file=examples/budget.xlsx,title=SA001 error-value::SA001 error-value: Budget!G3: #NAME? (formula result)
+::error file=examples/budget.xlsx,title=SA001 error-value::SA001 error-value: Budget!G4: #VALUE! (formula result)
+::error file=examples/budget.xlsx,title=SA001 error-value::SA001 error-value: Budget!D12: #DIV/0! (formula result)
+::error file=examples/budget.xlsx,title=SA001 error-value::SA001 error-value: Rates!B2: #VALUE! (formula result)
+::error file=examples/budget.xlsx,title=SA001 error-value::SA001 error-value: Rates!B3: #VALUE! (formula result)
+::error file=examples/budget.xlsx,title=SA001 error-value::SA001 error-value: Rates!B4: #REF! (formula result)
+::error file=examples/budget.xlsx,title=SA002 ref-error::SA002 ref-error: Rates!B4: formula contains #REF!: a cell, row, column or sheet it used was deleted
+::error file=examples/budget.xlsx,title=SA003 unknown-function::SA003 unknown-function: Budget!G3: unknown function SUMM() gives #NAME? (misspelt, or an add-in the file does not carry)
+::error file=examples/budget.xlsx,title=SA004 circular-reference::SA004 circular-reference: Rates!B2: part of a circular reference through 2 cells
+::error file=examples/budget.xlsx,title=SA004 circular-reference::SA004 circular-reference: Rates!B3: part of a circular reference through 2 cells
+::error file=examples/budget.xlsx,title=SA005 divide-by-zero::SA005 divide-by-zero: Budget!D12: divides by a literal 0, which is always #DIV/0!
+::warning file=examples/budget.xlsx,title=SA010 inconsistent-formula::SA010 inconsistent-formula: Budget!D6: formula differs from the rest of its column: =B6*C6*1.2
+::warning file=examples/budget.xlsx,title=SA011 hardcoded-in-formula-run::SA011 hardcoded-in-formula-run: Budget!D8: typed number 31 between two copies of =B7*C7
+::warning file=examples/budget.xlsx,title=SA012 number-as-text::SA012 number-as-text: Budget!B5: '40' is text, but the cells above/below it are numbers
+::warning file=examples/budget.xlsx,title=SA013 range-misses-adjacent::SA013 range-misses-adjacent: Budget!B11: SUM(B3:B9) leaves out B2, a number right next to the range
+::notice file=examples/budget.xlsx,title=SA014 approximate-lookup::SA014 approximate-lookup: Budget!G2: VLOOKUP without FALSE as the last argument matches approximately and needs sorted data
+::notice file=examples/budget.xlsx,title=SA021 volatile-function::SA021 volatile-function: Budget!G5: volatile: TODAY
+::notice file=examples/budget.xlsx,title=SA022 hidden-sheet::SA022 hidden-sheet: Archive!sheet: sheet is hidden

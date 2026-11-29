@@ -1,0 +1,151 @@
+[
+  {
+    "file": "examples/budget.xlsx",
+    "findings": [
+      {
+        "rule": "SA001",
+        "name": "error-value",
+        "severity": "error",
+        "sheet": "Budget",
+        "cell": "G3",
+        "message": "#NAME? (formula result)"
+      },
+      {
+        "rule": "SA001",
+        "name": "error-value",
+        "severity": "error",
+        "sheet": "Budget",
+        "cell": "G4",
+        "message": "#VALUE! (formula result)"
+      },
+      {
+        "rule": "SA001",
+        "name": "error-value",
+        "severity": "error",
+        "sheet": "Budget",
+        "cell": "D12",
+        "message": "#DIV/0! (formula result)"
+      },
+      {
+        "rule": "SA001",
+        "name": "error-value",
+        "severity": "error",
+        "sheet": "Rates",
+        "cell": "B2",
+        "message": "#VALUE! (formula result)"
+      },
+      {
+        "rule": "SA001",
+        "name": "error-value",
+        "severity": "error",
+        "sheet": "Rates",
+        "cell": "B3",
+        "message": "#VALUE! (formula result)"
+      },
+      {
+        "rule": "SA001",
+        "name": "error-value",
+        "severity": "error",
+        "sheet": "Rates",
+        "cell": "B4",
+        "message": "#REF! (formula result)"
+      },
+      {
+        "rule": "SA002",
+        "name": "ref-error",
+        "severity": "error",
+        "sheet": "Rates",
+        "cell": "B4",
+        "message": "formula contains #REF!: a cell, row, column or sheet it used was deleted"
+      },
+      {
+        "rule": "SA003",
+        "name": "unknown-function",
+        "severity": "error",
+        "sheet": "Budget",
+        "cell": "G3",
+        "message": "unknown function SUMM() gives #NAME? (misspelt, or an add-in the file does not carry)"
+      },
+      {
+        "rule": "SA004",
+        "name": "circular-reference",
+        "severity": "error",
+        "sheet": "Rates",
+        "cell": "B2",
+        "message": "part of a circular reference through 2 cells"
+      },
+      {
+        "rule": "SA004",
+        "name": "circular-reference",
+        "severity": "error",
+        "sheet": "Rates",
+        "cell": "B3",
+        "message": "part of a circular reference through 2 cells"
+      },
+      {
+        "rule": "SA005",
+        "name": "divide-by-zero",
+        "severity": "error",
+        "sheet": "Budget",
+        "cell": "D12",
+        "message": "divides by a literal 0, which is always #DIV/0!"
+      },
+      {
+        "rule": "SA010",
+        "name": "inconsistent-formula",
+        "severity": "warning",
+        "sheet": "Budget",
+        "cell": "D6",
+        "message": "formula differs from the rest of its column: =B6*C6*1.2"
+      },
+      {
+        "rule": "SA011",
+        "name": "hardcoded-in-formula-run",
+        "severity": "warning",
+        "sheet": "Budget",
+        "cell": "D8",
+        "message": "typed number 31 between two copies of =B7*C7"
+      },
+      {
+        "rule": "SA012",
+        "name": "number-as-text",
+        "severity": "warning",
+        "sheet": "Budget",
+        "cell": "B5",
+        "message": "'40' is text, but the cells above/below it are numbers"
+      },
+      {
+        "rule": "SA013",
+        "name": "range-misses-adjacent",
+        "severity": "warning",
+        "sheet": "Budget",
+        "cell": "B11",
+        "message": "SUM(B3:B9) leaves out B2, a number right next to the range"
+      },
+      {
+        "rule": "SA014",
+        "name": "approximate-lookup",
+        "severity": "info",
+        "sheet": "Budget",
+        "cell": "G2",
+        "message": "VLOOKUP without FALSE as the last argument matches approximately and needs sorted data"
+      },
+      {
+        "rule": "SA021",
+        "name": "volatile-function",
+        "severity": "info",
+        "sheet": "Budget",
+        "cell": "G5",
+        "message": "volatile: TODAY"
+      },
+      {
+        "rule": "SA022",
+        "name": "hidden-sheet",
+        "severity": "info",
+        "sheet": "Archive",
+        "cell": "sheet",
+        "message": "sheet is hidden"
+      }
+    ]
+  }
+]

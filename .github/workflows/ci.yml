@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install -r requirements-dev.txt -e .
+      - run: python -m pytest -q
+      - name: examples are reproducible
+        run: |
+          if sheet-audit examples/budget.xlsx > /tmp/budget.txt; then echo 'expected exit 1'; exit 1; fi
+          diff /tmp/budget.txt examples/budget.txt
+          if sheet-audit examples/budget.xlsx --format github > /tmp/budget.github.txt; then echo 'expected exit 1'; exit 1; fi
+          diff /tmp/budget.github.txt examples/budget.github.txt
+          sheet-audit examples/budget.xlsx --format json --fail-on never | diff - examples/budget.json
+          sheet-audit examples/budget.xlsx --fail-on never > /dev/null
+          if sheet-audit examples/not-a-workbook.txt; then echo 'expected exit 2'; exit 1; fi

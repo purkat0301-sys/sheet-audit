@@ -1,0 +1,28 @@
+examples/budget.xlsx
+  error   SA001 error-value  Budget: G3, G4, D12
+            e.g. G3: #NAME? (formula result)
+  error   SA001 error-value  Rates: B2, B3, B4
+            e.g. B2: #VALUE! (formula result)
+  error   SA002 ref-error  Rates: B4
+            formula contains #REF!: a cell, row, column or sheet it used was deleted
+  error   SA003 unknown-function  Budget: G3
+            unknown function SUMM() gives #NAME? (misspelt, or an add-in the file does not carry)
+  error   SA004 circular-reference  Rates: B2, B3
+            e.g. B2: part of a circular reference through 2 cells
+  error   SA005 divide-by-zero  Budget: D12
+            divides by a literal 0, which is always #DIV/0!
+  warning SA010 inconsistent-formula  Budget: D6
+            formula differs from the rest of its column: =B6*C6*1.2
+  warning SA011 hardcoded-in-formula-run  Budget: D8
+            typed number 31 between two copies of =B7*C7
+  warning SA012 number-as-text  Budget: B5
+            '40' is text, but the cells above/below it are numbers
+  warning SA013 range-misses-adjacent  Budget: B11
+            SUM(B3:B9) leaves out B2, a number right next to the range
+  info    SA014 approximate-lookup  Budget: G2
+            VLOOKUP without FALSE as the last argument matches approximately and needs sorted data
+  info    SA021 volatile-function  Budget: G5
+            volatile: TODAY
+  info    SA022 hidden-sheet  Archive: sheet
+            sheet is hidden
+  11 error, 4 warning, 3 info

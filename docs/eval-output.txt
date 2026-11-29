@@ -1,0 +1,85 @@
+$ python eval/lo_oracle.py 300 --graphs 600
+workbooks: 300   injected faults: 734   by kind: {'column': 56, 'div0': 67, 'missing': 58, 'name': 50, 'range': 56, 'ref': 49, 'self': 65, 'three': 165, 'two': 108, 'typo': 60}
+LibreOffice shows an error in the injected cell: 734/734
+sheet-audit flagged the injected cell with the expected rule: 734/734   missed: 0
+flagged cells that are benign controls or that LibreOffice computes without error: 0
+
+semantic probes (formula in the cell it mentions; does LibreOffice call it an error?)
+probe                        LibreOffice  sheet-audit 
+ROW(self)                    ok           quiet       
+COLUMN(self)                 ok           quiet       
+ROWS(range incl. self)       ok           quiet       
+COLUMNS(range incl. self)    ok           quiet       
+IF(FALSE, self)              ok           flagged       <- differs
+ISREF(self)                  ok           flagged       <- differs
+ISBLANK(self)                ok           flagged       <- differs
+CELL(address, self)          ok           quiet       
+SHEET(self)                  error        flagged     
+AREAS(self)                  ok           flagged       <- differs
+INDIRECT(self)               error        quiet         <- differs
+OFFSET(self)                 error        flagged     
+IFERROR(self)                ok           flagged       <- differs
+probes where they differ: 6/13
+
+random dependency graphs (7x7, single cells and SUM ranges): 600, with a cycle: 363, cycle cells: 2782
+  cells sheet-audit flags as circular == cycle cells in my model: 600/600 graphs
+  LibreOffice's error cells == cycle cells + everything downstream of them: 600/600 graphs
+
+$ python eval/function_names.py
+names on the list: 520
+LibreOffice answers #NAME? to both the plain and the _xlfn.-prefixed spelling: 49
+  of which listed as Excel-only on purpose: 49
+  not listed as Excel-only (review by hand): []
+
+misspelt names tried: 590
+  LibreOffice says #NAME?: 589   sheet-audit says unknown: 590   agree: 589
+  LibreOffice knows, sheet-audit does not (gap in my list): ['.DIST']
+  sheet-audit accepts, LibreOffice rejects: []
+
+openpyxl's own list of Excel function names has 355 entries; not on my list: []
+
+$ python eval/layout_labels.py 300
+tidy tables: 300   tables with any layout finding (false positives): 0
+single injected faults (my labels):
+  SA010: found 300/300
+  SA011: found 300/300
+  SA012: found 300/300
+  SA013: found 300/300
+  SA014: found 300/300
+another rule also fired on the injected cell itself: 227
+  by (injected, also fired): {('SA010', 'SA013'): 30, ('SA013', 'SA010'): 197}
+findings on OTHER cells of a table with one injected fault: 6
+  EXTRA ('SA010', 'F3', [('SA013', 'F2')])
+  EXTRA ('SA011', 'F3', [('SA013', 'F2')])
+  EXTRA ('SA010', 'G3', [('SA013', 'G2')])
+  EXTRA ('SA011', 'G3', [('SA013', 'G2')])
+  EXTRA ('SA010', 'E3', [('SA013', 'E2')])
+  EXTRA ('SA011', 'E3', [('SA013', 'E2')])
+
+$ python eval/reader_vs_openpyxl.py
+files compared: 245 (openpyxl-written 120, LibreOffice-saved 120, shared-formula 5)
+cells read: 58877
+differences against openpyxl (formula text, cached value, type): 0
+
+$ python eval/reader_vs_openpyxl.py <apache/poi test-data/spreadsheet>
+/workspace/forge/corpus/poi/test-data/spreadsheet: 353 files; compared 312 (1411069 cells); mine refused 26; openpyxl refused 15
+mine refused, by reason: {'not a readable .xlsx (BadZipFile: File is not a zip file)': 10, 'not a readable .xlsx (BadZipFile: Bad magic number for central directo': 6, 'cannot be read (ParseError: lim
+differences: 3
+  sample-beta.xlsx Sheet1!A1: only in mine
+  sample-beta.xlsx Sheet1!B1: only in mine
+  sample-beta.xlsx Sheet1!A2: only in mine
+
+$ python eval/corpus_oracle.py <apache/poi test-data/spreadsheet>
+files with at least one certain-error finding: 11; findings: 346
+  ('SA002', 'LibreOffice shows an error'): 330
+  ('SA002', 'LibreOffice shows no error'): 5
+  ('SA004', 'LibreOffice shows an error'): 4
+  ('SA004', 'LibreOffice shows no error'): 2
+  ('SA005', 'LibreOffice shows an error'): 5
+  no-error: ('57535.xlsx', 'SA004', 'Sheet1', 'E5', 'part of a circular reference through 2 cells (iterative calculation is')
+  no-error: ('57535.xlsx', 'SA004', 'Sheet1', 'E6', 'part of a circular reference through 2 cells (iterative calculation is')
+  no-error: ('FormulaEvalTestData_Copy.xlsx', 'SA002', 'EverythingTests', 'G240', 'formula contains #REF!: a cell, row, column or sheet it used was delet')
+  no-error: ('FormulaEvalTestData_Copy.xlsx', 'SA002', 'EverythingTests', 'F284', 'formula contains #REF!: a cell, row, column or sheet it used was delet')
+  no-error: ('FormulaEvalTestData_Copy.xlsx', 'SA002', 'EverythingTests', 'F288', 'formula contains #REF!: a cell, row, column or sheet it used was delet')
+  no-error: ('dataValidationTableRange.xlsx', 'SA002', 'County Ranking', 'H9', 'formula contains #REF!: a cell, row, column or sheet it used was delet')
+  no-error: ('dataValidationTableRange.xlsx', 'SA002', 'County Ranking', 'I9', 'formula contains #REF!: a cell, row, column or sheet it used was delet')
