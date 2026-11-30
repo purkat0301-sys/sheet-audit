@@ -11,7 +11,7 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from .formula import Area, Tok, calls, index_to_col, relativize, tokenize
+from .formula import Area, Tok, calls, index_to_col, relativize, struct_area, tokenize
 from .functions import KNOWN, VOLATILE, canonical
 from .xlsx import Cell, Sheet, Workbook
 
@@ -222,6 +222,12 @@ def _deps(cx: _Ctx):
                 for local, tsi, area in names.get(t.text.upper(), ()):
                     if local is None or local == si:
                         refs.append((tsi, area))
+            elif t.kind == "struct" and wb.tables:
+                table = wb.table(t.text[:t.text.find("[")])
+                if table is not None:
+                    area = struct_area(table, t.text, r if table.sheet == si else None)
+                    if area is not None:
+                        refs.append((table.sheet, area))
         yield (si, r, c), refs
 
 

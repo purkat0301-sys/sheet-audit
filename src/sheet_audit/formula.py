@@ -284,3 +284,102 @@ def calls(toks: list[Tok]):
             if len(args) == 1 and not [a for a in args[0] if a.text.strip()]:
                 args = []
             yield t.text, args, i, end
+
+
+# ---- structured references (Table1[Qty], Table1[[#This Row],[Qty]], Table1[#All]) ------
+
+_ITEM = re.compile(r"\[((?:'.|[^\]'])*)\]")
+_SPECIALS = {"#all", "#data", "#headers", "#totals", "#this row"}
+
+
+def _unescape(name: str) -> str:
+    return re.sub(r"'(.)", r"\1", name).strip()
+
+
+def struct_parts(text: str) -> tuple[str, list[str], list[tuple[str, str]]] | None:
+    """Split `Table[...]` into (table name, special items, column spans [(first, last)]).
+    None if the text is not a structured reference this reader understands."""
+    i = text.find("[")
+    if i <= 0 or not text.endswith("]"):
+        return None
+    table, inner = text[:i], text[i + 1:-1]
+    if inner.strip() == "":
+        return table, [], []
+    if not inner.lstrip().startswith("["):
+        inner = "[" + inner + "]"  # Table1[Qty] / Table1[#All]: one item without inner brackets
+    specials: list[str] = []
+    spans: list[tuple[str, str]] = []
+    pos = 0
+    pending: str | None = None
+    rest = inner.strip()
+    while pos < len(rest):
+        m = _ITEM.match(rest, pos)
+        if not m:
+            return None
+        item = _unescape(m.group(1))
+        pos = m.end()
+        sep = rest[pos:pos + 1]
+        if item.lower() in _SPECIALS:
+            if pending is not None:
+                return None
+            specials.append(item.lower())
+        elif pending is not None:
+            spans.append((pending, item))
+            pending = None
+        elif sep == ":":
+            pending = item
+        else:
+            spans.append((item, item))
+        if sep in (",", ":"):
+            pos += 1
+            while pos < len(rest) and rest[pos] == " ":
+                pos += 1
+        elif pos != len(rest):
+            return None
+    if pending is not None:
+        return None
+    return table, specials, spans
+
+
+def struct_area(table, text: str, row: int | None = None) -> Area | None:
+    """The cells a structured reference covers in `table` (an xlsx.Table), or None when it cannot be
+    resolved (unknown column, #This Row outside the table's data rows, malformed text)."""
+    parts = struct_parts(text)
+    if parts is None:
+        return None
+    _name, specials, spans = parts
+    a = table.area
+    first_data = a.r1 + table.header_rows
+    last_data = a.r2 - table.totals_rows
+    rows: list[tuple[int, int]] = []
+    for sp in specials or ["#data"]:
+        if sp == "#all":
+            rows.append((a.r1, a.r2))
+        elif sp == "#data":
+            rows.append((first_data, last_data))
+        elif sp == "#headers":
+            if table.header_rows:
+                rows.append((a.r1, first_data - 1))
+        elif sp == "#totals":
+            if table.totals_rows:
+                rows.append((last_data + 1, a.r2))
+        elif sp == "#this row":
+            if row is None or not first_data <= row <= last_data:
+                return None
+            rows.append((row, row))
+    if not rows:
+        return None
+    r1, r2 = min(r for r, _ in rows), max(r for _, r in rows)
+    if r1 > r2:
+        return None
+    lower = [c.lower() for c in table.columns]
+    if spans:
+        idx = []
+        for first, last in spans:
+            if first.lower() not in lower or last.lower() not in lower:
+                return None
+            idx += [lower.index(first.lower()), lower.index(last.lower())]
+        c1, c2 = a.c1 + min(idx), a.c1 + max(idx)
+    else:
+        c1, c2 = a.c1, a.c2
+    return Area(r1, c1, r2, c2)

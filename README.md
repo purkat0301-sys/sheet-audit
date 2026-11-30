@@ -54,7 +54,7 @@ In a workflow:
 - **Warnings** (`SA010`-`SA013`, `SA020`) are heuristics about layout, like Excel's own green triangles: a formula that differs from the ones above and below it, a typed number between formulas, a number stored as text beside real numbers, a `SUM` that leaves out a number right next to it, a link to another workbook.
 - **Notes** are facts worth knowing: volatile functions, hidden sheets, approximate-match lookups, and (opt-in) numbers typed into formulas.
 
-Circular references are found from the formula text with a dependency graph (ranges, whole columns, other sheets and defined names included), not from saved results. If the workbook has iterative calculation switched on, a loop is reported as a warning, since it may be intended.
+Circular references are found from the formula text with a dependency graph (ranges, whole columns, other sheets, defined names and Excel table references like `Sales[Qty]` or `Sales[[#This Row],[Qty]]` included), not from saved results. If the workbook has iterative calculation switched on, a loop is reported as a warning, since it may be intended.
 
 ## What was measured
 
@@ -66,16 +66,17 @@ Circular references are found from the formula text with a dependency graph (ran
 
 - **Against LibreOffice recalculation (an independent engine):** 300 generated workbooks with 734 injected faults (typos, `#REF!`, `/0`, missing sheets, loops through 1, 2 and 3 cells, ranges, whole columns, sheets and names): LibreOffice shows an error in all 734, sheet-audit flags all 734 with the right rule, and flags nothing in the benign control formulas. On 600 random dependency graphs (363 with a loop), the cells it calls circular are exactly the loop cells LibreOffice finds, every time.
 - **Where it disagrees with LibreOffice:** 6 of 13 hand-picked probes, of the kind "a cell mentions itself inside `IF(FALSE, ...)` or `IFERROR`" (sheet-audit reports the static dependency; LibreOffice decides while calculating), plus `ISBLANK`/`ISREF`/`AREAS` and run-time `INDIRECT`. The table is in the eval doc.
+- **Excel table references:** 300 generated workbooks with a table written by openpyxl and random structured references (65 with a loop according to LibreOffice): sheet-audit flags exactly those 65, and only cells LibreOffice shows as errors. Version 0.1.0, which ignored table references, agreed on 235. Tables read from 337 Apache POI test files match openpyxl in all 337 (60 tables).
 - **Function names:** 520 names checked against LibreOffice; 590 misspellings: LibreOffice and sheet-audit agree on 589.
 - **Reader:** 1.41 million cells in 312 third-party workbooks from the Apache POI test suite match openpyxl, except one non-standard file that openpyxl reads as empty.
 - **Layout warnings have no outside oracle.** The 300/300 hits and 0 false alarms on tidy tables use my own labels and my own tables; they show the checks do what they say, not how often they are right on your files. Hits on third-party files are listed in the eval doc as counts.
-- 81 unit tests on Python 3.10 to 3.13. The LibreOffice and openpyxl comparisons are not run in CI.
+- 105 unit tests on Python 3.10 to 3.13. The LibreOffice and openpyxl comparisons are not run in CI.
 
 ## Limits
 
 - It does not calculate. Error values are read from the results saved in the file; a workbook written by a library (no saved results) gets note `SA040` and cannot show `SA001`.
 - Reads `.xlsx` / `.xlsm`. Not `.xls`, `.xlsb` or `.ods`. Encrypted files are refused.
-- `INDIRECT` and `OFFSET` build references while calculating, so loops through them are not seen. Structured table references (`Table1[Qty]`) are not followed in the loop check. Array-formula spill ranges are not followed.
+- `INDIRECT` and `OFFSET` build references while calculating, so loops through them are not seen. A `#This Row` reference from outside the table (implicit intersection) is not followed. Array-formula spill ranges are not followed.
 - Unknown-function detection uses a list of Excel function names; an add-in or a LAMBDA defined as a name that the file does not carry can look unknown (names defined in the workbook are accepted).
 - `SA002` flags any `#REF!` in a formula, even one that is never evaluated (inside `IFERROR` or an unused `CHOOSE` branch); 5 of 335 such cells in the test suite files showed no error in LibreOffice for that reason.
 - The layout rules are heuristics and will flag deliberate designs, for example subtotals that stop before the next block.

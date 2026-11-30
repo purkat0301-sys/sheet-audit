@@ -51,8 +51,23 @@ On the POI suite, LibreOffice with "always recalculate" switched on: of 346 cell
 
 On the same files the layout rules fired as follows (counts, not precision): `SA010` 11, `SA011` 1, `SA012` 8, `SA013` 25, among 327 readable workbooks. I looked through them: the `SA013` hits on report-style sheets (subtotals above blocks) are the likeliest to be deliberate, which is why they are warnings.
 
+## 6. Excel table references in the loop check (`eval/struct_oracle.py`, `eval/tables_vs_openpyxl.py`)
+
+Added in 0.2.0. 300 workbooks, each with one table written by openpyxl (3-4 columns, 3-6 data rows, a totals row in about half, placed at a random corner) and a second sheet. Formulas use `[#This Row]` references to columns on their left, and now and then a reference that can close a loop: a whole column, a column span, `#All`, `#Data`, `#Headers`, `#Totals`, or a cell on the other sheet that sums a table column. LibreOffice recalculates and saves; nothing else in these workbooks can produce an error, so an error cell means a loop.
+
+| | result |
+|---|---|
+| workbooks where LibreOffice shows a loop error | 65 / 300 |
+| sheet-audit flags `SA004` in exactly those workbooks, only on cells LibreOffice shows as errors | 300 / 300 (107 cells flagged) |
+| the same check with version 0.1.0, which ignored table references | 235 / 300 (0 cells flagged) |
+
+This checks that no flagged cell is wrong and that no looping workbook is missed. It does not check that every cell of a loop is flagged, because LibreOffice also marks cells that only read a looping cell.
+
+**Reading tables.** On the Apache POI test files, the tables the reader finds (name, sheet, range, header and totals rows, column names) match openpyxl's in 337 of 337 files read by both (60 tables in 28 files). The `SA004` findings on those files are the same 6 cells before and after this change.
+
 ## What went wrong on the first runs
 
+- First table comparison on the POI files: 1 file differed, a column name with a line break that the file stores as `_x000a_`. The reader now decodes `_xHHHH_` in table column names.
 - First LibreOffice probe run: 11 of 13 probes differed. `ROW`/`COLUMN`/`ROWS`/`COLUMNS` of the cell itself were reported as loops. Fixed. A POI file (`CELL("width",A:A)` flagged) then showed the same for `CELL`; fixed (except `"contents"` and `"type"`).
 - First tidy-table run: 57 of 300 tables had a false `SA013`, because `SUM(B2:C2)` filled down legitimately skips the column to its right. Fixed: not flagged when the same formula repeats next to it.
 - First function-name run: 14 real Excel functions were not on my "Excel-only" list (cube functions, `FILTER`, `SORT`, `LAMBDA`, `PHONETIC`, `RTD`, ...). I checked each by hand and added them. This list is therefore partly my own judgement.
@@ -62,6 +77,6 @@ On the same files the layout rules fired as follows (counts, not precision): `SA
 ## Not covered
 
 - Excel itself; `.xls`, `.xlsb`, `.ods`; protected or encrypted workbooks.
-- Loops through `INDIRECT`/`OFFSET`, structured table references, spill ranges.
+- Loops through `INDIRECT`/`OFFSET`, spill ranges, and `#This Row` references written outside their table.
 - Precision of the layout rules on real workbooks.
 - Locale: function names are read as written in the file (English), as the file format requires.
