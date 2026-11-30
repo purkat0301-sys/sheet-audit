@@ -34,8 +34,10 @@ def _cell(addr: str, v) -> str:
 
 
 def write(path, sheets: dict, names: dict | None = None, hidden: dict | None = None, iterate: bool = False,
-          external: list[str] | None = None, raw_cells: dict | None = None, hidden_rows: dict | None = None):
-    """sheets: {sheet name: {"A1": value, ...}}; names: {name: ref text}; hidden: {sheet: state}."""
+          external: list[str] | None = None, raw_cells: dict | None = None, hidden_rows: dict | None = None,
+          tables: dict | None = None):
+    """sheets: {sheet name: {"A1": value, ...}}; names: {name: ref text}; hidden: {sheet: state};
+    tables: {sheet name: [(table name, "A1:C5", [column names], header rows, totals rows)]}."""
     hidden = hidden or {}
     ct = ['<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
           '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
@@ -56,7 +58,21 @@ def write(path, sheets: dict, names: dict | None = None, hidden: dict | None = N
                 hid = ' hidden="1"' if r in (hidden_rows or {}).get(name, ()) else ""
                 body.append(f'<row r="{r}"{hid}>{cs}</row>')
             raw = (raw_cells or {}).get(name, "")
-            z.writestr(f"xl/worksheets/sheet{i}.xml", f'<?xml version="1.0"?><worksheet {_NS}><sheetData>{"".join(body)}{raw}</sheetData></worksheet>')
+            parts = ""
+            trels = []
+            for k, (tname, ref, cols, hdr, tot) in enumerate((tables or {}).get(name, []), 1):
+                tid = f"{i}{k}"
+                tc = "".join(f'<tableColumn id="{j}" name="{escape(c, {chr(34): "&quot;"})}"/>' for j, c in enumerate(cols, 1))
+                z.writestr(f"xl/tables/table{tid}.xml", f'<?xml version="1.0"?><table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+                           f'id="{tid}" name="{tname}" displayName="{tname}" ref="{ref}" headerRowCount="{hdr}" totalsRowCount="{tot}">'
+                           f'<tableColumns count="{len(cols)}">{tc}</tableColumns></table>')
+                ct.append(f'<Override PartName="/xl/tables/table{tid}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/>')
+                trels.append(f'<Relationship Id="rIdT{k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table{tid}.xml"/>')
+                parts += f'<tablePart r:id="rIdT{k}"/>'
+            if trels:
+                z.writestr(f"xl/worksheets/_rels/sheet{i}.xml.rels", f'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{"".join(trels)}</Relationships>')
+                parts = f"<tableParts count=\"{len(trels)}\">{parts}</tableParts>"
+            z.writestr(f"xl/worksheets/sheet{i}.xml", f'<?xml version="1.0"?><worksheet {_NS}><sheetData>{"".join(body)}{raw}</sheetData>{parts}</worksheet>')
             ct.append(f'<Override PartName="/xl/worksheets/sheet{i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>')
             wbrels.append(f'<Relationship Id="rId{i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i}.xml"/>')
             st = f' state="{hidden[name]}"' if name in hidden else ""

@@ -59,12 +59,29 @@ class DefinedName:
 
 
 @dataclass
+class Table:
+    """An Excel table (ListObject): its range, header/totals rows and column names."""
+
+    name: str
+    sheet: int  # index into Workbook.sheets
+    area: Area
+    header_rows: int = 1
+    totals_rows: int = 0
+    columns: list[str] = field(default_factory=list)
+
+
+@dataclass
 class Workbook:
     path: str
     sheets: list[Sheet] = field(default_factory=list)
     names: list[DefinedName] = field(default_factory=list)
     external_links: list[str] = field(default_factory=list)
     iterative: bool = False  # <calcPr iterate="1">: circular references are allowed on purpose
+    tables: list[Table] = field(default_factory=list)
+
+    def table(self, name: str) -> Table | None:
+        low = name.lower()
+        return next((t for t in self.tables if t.name.lower() == low), None)
 
     def sheet(self, name: str) -> Sheet | None:
         low = name.lower()
@@ -206,6 +223,44 @@ def _parse_sheet(z: zipfile.ZipFile, part: str, sst: list[str], text_styles: set
             cell.formula = translate("=" + text, cell.row - r0, cell.col - c0)
 
 
+_XHHHH = re.compile(r"_x([0-9A-Fa-f]{4})_")
+
+
+def _unescape_x(text: str) -> str:
+    """OOXML writes characters that XML cannot hold as _xHHHH_ (a line break in a header is _x000a_)."""
+    return _XHHHH.sub(lambda m: chr(int(m.group(1), 16)), text)
+
+
+def _tables(z: zipfile.ZipFile, sheet_part: str, sheet_index: int, names: list[str]) -> list[Table]:
+    """Tables attached to a sheet through its relationships. A table part that cannot be read is skipped."""
+    out = []
+    for target, ty, _mode in _rels(z, sheet_part).values():
+        if not ty.endswith("/table"):
+            continue
+        part = _resolve(sheet_part, target)
+        if part not in names:
+            continue
+        try:
+            root = ET.fromstring(z.read(part))
+        except ET.ParseError:
+            continue
+        area = parse_area((root.get("ref") or "").replace("$", ""))
+        name = root.get("displayName") or root.get("name")
+        if area is None or not name:
+            continue
+        try:
+            header = int(root.get("headerRowCount", "1"))
+            totals = int(root.get("totalsRowCount", "0"))
+        except ValueError:
+            continue
+        cols = []
+        for el in root:
+            if _local(el.tag) == "tableColumns":
+                cols = [_unescape_x(c.get("name", "")) for c in el if _local(c.tag) == "tableColumn"]
+        out.append(Table(name, sheet_index, area, header, totals, cols))
+    return out
+
+
 def load(path: str) -> Workbook:
     try:
         return _load(path)
@@ -269,6 +324,7 @@ def _load(path: str) -> Workbook:
                     _parse_sheet(z, part, sst, text_styles, sh)
                 except ET.ParseError as e:
                     raise XlsxError(f"{path}: sheet '{sh.name}' is not valid XML ({e})") from e
+                wb.tables += _tables(z, part, wb.sheets.index(sh), names)
         for rid, (target, ty, mode) in rels.items():
             if ty.endswith("/externalLink"):
                 part = _resolve(wb_part, target)

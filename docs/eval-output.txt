@@ -83,3 +83,13 @@ files with at least one certain-error finding: 11; findings: 346
   no-error: ('FormulaEvalTestData_Copy.xlsx', 'SA002', 'EverythingTests', 'F288', 'formula contains #REF!: a cell, row, column or sheet it used was delet')
   no-error: ('dataValidationTableRange.xlsx', 'SA002', 'County Ranking', 'H9', 'formula contains #REF!: a cell, row, column or sheet it used was delet')
   no-error: ('dataValidationTableRange.xlsx', 'SA002', 'County Ranking', 'I9', 'formula contains #REF!: a cell, row, column or sheet it used was delet')
+
+
+$ python eval/struct_oracle.py 300
+workbooks with an Excel table and structured references: 300, with a loop per LibreOffice: 65
+sheet-audit agrees (flags exactly the looping workbooks, only cells LibreOffice errors): 300/300
+cells flagged SA004: 107
+
+$ python eval/tables_vs_openpyxl.py <apache/poi test-data>
+workbooks read by both: 337, with tables: 28, tables (openpyxl): 60
+same tables as openpyxl: 337/337
